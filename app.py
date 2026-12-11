@@ -40,27 +40,39 @@ FEATURES = NUMERIC + CATEGORICAL
 
 # ---------------- LOAD MODEL ----------------
 @st.cache_resource
+@st.cache_resource
 def load_model():
     base_dir = os.path.dirname(os.path.abspath(__file__))
 
-   possible_paths = [
-    os.path.join(base_dir, "models", "invoice_risk_model.joblib"),
-    os.path.join(base_dir, "invoice_risk_model.joblib"),
-    os.path.join(base_dir, "invoice_risk_model.pkl")
-]
+    possible_paths = [
+        os.path.join(base_dir, "models", "invoice_risk_model.joblib"),
+        os.path.join(base_dir, "invoice_risk_model.pkl"),
+        os.path.join(base_dir, "invoice_risk_model.joblib")
+    ]
+
     model_path = next(
         (path for path in possible_paths if os.path.isfile(path)),
         None
     )
 
     if model_path is None:
-        raise FileNotFoundError(
-            "Model file not found. Expected "
-            "models/invoice_risk_model.joblib or "
-            "invoice_risk_model.pkl"
-        )
+        raise FileNotFoundError("Trained model file not found.")
 
     bundle = joblib.load(model_path)
+
+    if not isinstance(bundle, dict):
+        raise ValueError("Saved file is not a model bundle.")
+
+    required_keys = ["model", "threshold", "features"]
+    missing_keys = [key for key in required_keys if key not in bundle]
+
+    if missing_keys:
+        raise ValueError(f"Model bundle is missing keys: {missing_keys}")
+
+    if list(bundle["features"]) != FEATURES:
+        raise ValueError("Model feature mismatch. Please retrain the model.")
+
+    return bundle
 
     if not isinstance(bundle, dict):
         raise ValueError(
