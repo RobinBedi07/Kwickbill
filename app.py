@@ -81,27 +81,27 @@ with tab_predict:
         tax_amount = taxable * float(tax_percent) / 100
         total_amount = taxable + tax_amount + float(shipping_cost)
         due_date = invoice_date + timedelta(days=int(payment_terms))
-       row = pd.DataFrame([{
-    "quantity": quantity,
-    "unit_price": unit_price,
-    "discount_percent": discount_percent,
-    "tax_percent": tax_percent,
-    "subtotal": subtotal,
-    "discount_amount": discount_amount,
-    "tax_amount": tax_amount,
-    "shipping_cost": shipping_cost,
-    "total_amount": total_amount,
-    "invoice_month": invoice_date.month,
-    "invoice_weekday": invoice_date.weekday(),
-    "payment_terms": payment_terms,
-    "customer_city": customer_city,
-    "customer_state": customer_state,
-    "customer_country": customer_country,
-    "product_category": product_category,
-    "currency": currency,
-    "payment_method": payment_method,
-    "order_channel": order_channel
-}])
+      row = pd.DataFrame([{
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "discount_percent": discount_percent,
+                "tax_percent": tax_percent,
+                "subtotal": subtotal,
+                "discount_amount": discount_amount,
+                "tax_amount": tax_amount,
+                "shipping_cost": shipping_cost,
+                "total_amount": total_amount,
+                "invoice_month": invoice_date.month,
+                "invoice_weekday": invoice_date.weekday(),
+                "payment_terms": payment_terms,
+                "customer_city": customer_city,
+                "customer_state": customer_state,
+                "customer_country": customer_country,
+                "product_category": product_category,
+                "currency": currency,
+                "payment_method": payment_method,
+                "order_channel": order_channel
+            }])
         try:
             probability = float(model.predict_proba(row)[0, 1])
             predicted = int(probability >= threshold)
