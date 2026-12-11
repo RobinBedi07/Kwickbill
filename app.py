@@ -38,8 +38,9 @@ CATEGORICAL = [
 
 FEATURES = NUMERIC + CATEGORICAL
 
-# ---------------- LOAD MODEL ----------------
-@st.cache_resource
+
+# -------------- LOAD MODEL --------------
+
 @st.cache_resource
 def load_model():
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -56,29 +57,12 @@ def load_model():
     )
 
     if model_path is None:
-        raise FileNotFoundError("Trained model file not found.")
+        raise FileNotFoundError("Model file not found.")
 
     bundle = joblib.load(model_path)
 
     if not isinstance(bundle, dict):
-        raise ValueError("Saved file is not a model bundle.")
-
-    required_keys = ["model", "threshold", "features"]
-    missing_keys = [key for key in required_keys if key not in bundle]
-
-    if missing_keys:
-        raise ValueError(f"Model bundle is missing keys: {missing_keys}")
-
-    if list(bundle["features"]) != FEATURES:
-        raise ValueError("Model feature mismatch. Please retrain the model.")
-
-    return bundle
-
-    if not isinstance(bundle, dict):
-        raise ValueError(
-            "The saved file is not a model bundle. "
-            "Please upload the correct trained model."
-        )
+        raise ValueError("The saved file is not a model bundle.")
 
     required_keys = ["model", "threshold", "features"]
 
@@ -87,9 +71,14 @@ def load_model():
     ]
 
     if missing_keys:
-        raise ValueError(
-            f"Model bundle is missing keys: {missing_keys}"
-        )
+        raise ValueError(f"Model bundle is missing keys: {missing_keys}")
+
+    saved_features = list(bundle["features"])
+
+    if saved_features != FEATURES:
+        raise ValueError("Model feature mismatch. Please retrain the model.")
+
+    return bundle
 
     saved_features = list(bundle["features"])
 
