@@ -43,12 +43,11 @@ FEATURES = NUMERIC + CATEGORICAL
 def load_model():
     base_dir = os.path.dirname(os.path.abspath(__file__))
 
-    possible_paths = [
-        os.path.join(base_dir, "models", "invoice_risk_model.joblib"),
-        os.path.join(base_dir, "invoice_risk_model.pkl"),
-        os.path.join(base_dir, "invoice_risk_model.joblib")
-    ]
-
+   possible_paths = [
+    os.path.join(base_dir, "models", "invoice_risk_model.joblib"),
+    os.path.join(base_dir, "invoice_risk_model.joblib"),
+    os.path.join(base_dir, "invoice_risk_model.pkl")
+]
     model_path = next(
         (path for path in possible_paths if os.path.isfile(path)),
         None
