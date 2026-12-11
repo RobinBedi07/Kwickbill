@@ -41,16 +41,16 @@ FEATURES = NUMERIC + CATEGORICAL
 
 # -------------- LOAD MODEL --------------
 
-possible_paths = [
-    os.path.join(base_dir, "models", "invoice_risk_model.joblib"),
-    os.path.join(base_dir, "invoice_risk_model.joblib"),
-    os.path.join(base_dir, "invoice_risk_model.pkl")
-]
+    possible_paths = [
+        os.path.join(base_dir, "models", "invoice_risk_model.joblib"),
+        os.path.join(base_dir, "invoice_risk_model.joblib"),
+        os.path.join(base_dir, "invoice_risk_model.pkl")
+    ]
+
     model_path = next(
         (path for path in possible_paths if os.path.isfile(path)),
         None
     )
-
     if model_path is None:
         raise FileNotFoundError("Model file not found.")
 
