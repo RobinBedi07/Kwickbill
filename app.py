@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 st.set_page_config(page_title="Invoice Risk Predictor", page_icon="🧾", layout="wide")
 
-MODEL_PATH = "models/invoice_risk_model.joblib"
+MODEL_PATH = "invoice_risk_model.pkl"
 
 st.markdown("""
 <style>
