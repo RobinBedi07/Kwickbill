@@ -1,175 +1,261 @@
 
 import os
+from datetime import date
+
 import joblib
 import pandas as pd
 import streamlit as st
-from datetime import date
+
 
 # ---------------- PAGE CONFIG ----------------
+
 st.set_page_config(
     page_title="KwickBill",
     page_icon="🧾",
     layout="wide"
 )
 
-# ---------------- MODEL FILE ----------------
-MODEL_PATH = os.path.join(
-    os.path.dirname(__file__),
-    "invoice_risk_model.pkl"
-)
-
-@st.cache_resource
-def load_model():
-    if not os.path.exists(MODEL_PATH):
-        return None, 0.13
-
-    bundle = joblib.load(MODEL_PATH)
-
-    if isinstance(bundle, dict):
-        loaded_model = bundle.get("model")
-        threshold = float(bundle.get("threshold", 0.13))
-    else:
-        loaded_model = bundle
-        threshold = 0.13
-
-    return loaded_model, threshold
-
-
-model, threshold = load_model()
-
-# ---------------- HEADER ----------------
 st.title("🧾 KwickBill")
 st.subheader("AI-Based Invoice Payment Risk Prediction")
-st.write("Predict the possibility of delayed invoice payments.")
-
-st.divider()
-
-# ---------------- DASHBOARD ----------------
-col1, col2, col3 = st.columns(3)
-
-col1.metric("Project", "KwickBill")
-col2.metric("ML Model", "Logistic Regression")
-col3.metric(
-    "Model Status",
-    "Available" if model is not None else "Missing"
+st.write(
+    "Enter invoice details below to predict the possibility "
+    "of late payment."
 )
 
-if model is None:
-    st.error("Model file not found. Check invoice_risk_model.pkl in GitHub.")
+
+# ---------------- LOAD MODEL ----------------
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(
+    BASE_DIR,
+    "models",
+    "invoice_risk_model.joblib"
+)
+
+if not os.path.exists(MODEL_PATH):
+    st.error(
+        "Model file not found. Please upload "
+        "models/invoice_risk_model.joblib to GitHub."
+    )
     st.stop()
 
-st.success("Trained model loaded successfully!")
+try:
+    bundle = joblib.load(MODEL_PATH)
 
-st.divider()
+    if not isinstance(bundle, dict):
+        st.error("Incorrect model file format. Expected a model bundle.")
+        st.stop()
+
+    model = bundle["model"]
+    threshold = float(bundle["threshold"])
+    metrics = bundle.get("metrics", {})
+
+except Exception as e:
+    st.error(f"Unable to load model: {e}")
+    st.stop()
+
 
 # ---------------- INPUT FORM ----------------
-st.header("Enter Invoice Details")
+
+st.markdown("### Invoice Information")
 
 with st.form("invoice_form"):
 
     col1, col2 = st.columns(2)
 
     with col1:
-        customer_city = st.text_input(
-            "Customer City", "Ludhiana"
+        customer_country = st.text_input(
+            "Customer Country",
+            placeholder="Enter country"
         )
-        customer_state = st.text_input(
-            "Customer State", "Punjab"
+
+        product_category = st.text_input(
+            "Product Category",
+            placeholder="Enter product category"
         )
-        subtotal = st.number_input(
-            "Subtotal", min_value=0.0, value=2000.0
+
+        currency = st.text_input(
+            "Currency",
+            placeholder="Example: USD, INR"
         )
-        discount_amount = st.number_input(
-            "Discount Amount", min_value=0.0, value=100.0
+
+        payment_method = st.text_input(
+            "Payment Method",
+            placeholder="Enter payment method"
+        )
+
+        order_channel = st.text_input(
+            "Order Channel",
+            placeholder="Example: Online, Offline"
+        )
+
+        quantity = st.number_input(
+            "Quantity",
+            min_value=0.0,
+            value=1.0,
+            step=1.0
+        )
+
+        unit_price = st.number_input(
+            "Unit Price",
+            min_value=0.0,
+            value=100.0,
+            step=10.0
         )
 
     with col2:
-        tax_amount = st.number_input(
-            "Tax Amount", min_value=0.0, value=342.0
+        discount_percent = st.number_input(
+            "Discount Percentage",
+            min_value=0.0,
+            max_value=100.0,
+            value=0.0,
+            step=1.0
         )
+
+        tax_percent = st.number_input(
+            "Tax Percentage",
+            min_value=0.0,
+            max_value=100.0,
+            value=0.0,
+            step=1.0
+        )
+
+        shipping_cost = st.number_input(
+            "Shipping Cost",
+            min_value=0.0,
+            value=0.0,
+            step=10.0
+        )
+
+        total_amount = st.number_input(
+            "Total Amount",
+            min_value=0.0,
+            value=100.0,
+            step=10.0
+        )
+
         invoice_date = st.date_input(
-            "Invoice Date", value=date.today()
+            "Invoice Date",
+            value=date.today()
         )
-        payment_terms = st.selectbox(
-            "Payment Terms (Days)", [7, 15, 30, 45, 60, 90]
+
+        due_date = st.date_input(
+            "Due Date",
+            value=date.today()
         )
 
     submitted = st.form_submit_button(
         "Predict Payment Risk",
-        type="primary",
         use_container_width=True
     )
 
+
 # ---------------- PREDICTION ----------------
+
 if submitted:
 
+    categorical_values = {
+        "customer_country": customer_country,
+        "product_category": product_category,
+        "currency": currency,
+        "payment_method": payment_method,
+        "order_channel": order_channel
+    }
+
+    if any(not value.strip() for value in categorical_values.values()):
+        st.error("Please fill in all five categorical fields.")
+        st.stop()
+
+    if due_date < invoice_date:
+        st.error("Due Date cannot be earlier than Invoice Date.")
+        st.stop()
+
+    invoice_month = invoice_date.month
+    invoice_dayofweek = invoice_date.weekday()
+    payment_terms_days = (due_date - invoice_date).days
+
+    input_data = {
+        "quantity": quantity,
+        "unit_price": unit_price,
+        "discount_percent": discount_percent,
+        "tax_percent": tax_percent,
+        "shipping_cost": shipping_cost,
+        "total_amount": total_amount,
+        "invoice_month": invoice_month,
+        "invoice_dayofweek": invoice_dayofweek,
+        "payment_terms_days": payment_terms_days,
+        "customer_country": customer_country.strip(),
+        "product_category": product_category.strip(),
+        "currency": currency.strip(),
+        "payment_method": payment_method.strip(),
+        "order_channel": order_channel.strip()
+    }
+
+    # Keep exactly the feature order used during training
+    feature_columns = [
+        "quantity",
+        "unit_price",
+        "discount_percent",
+        "tax_percent",
+        "shipping_cost",
+        "total_amount",
+        "invoice_month",
+        "invoice_dayofweek",
+        "payment_terms_days",
+        "customer_country",
+        "product_category",
+        "currency",
+        "payment_method",
+        "order_channel"
+    ]
+
+    input_df = pd.DataFrame(
+        [input_data],
+        columns=feature_columns
+    )
+
     try:
-        input_values = {
-            "subtotal": subtotal,
-            "customer_city": customer_city,
-            "tax_amount": tax_amount,
-            "customer_state": customer_state,
-            "discount_amount": discount_amount,
-            "invoice_weekday": invoice_date.weekday(),
-            "payment_terms": payment_terms
-        }
+        probability = model.predict_proba(input_df)[0][1]
+        prediction = int(probability >= threshold)
 
-        expected_columns = getattr(
-            model, "feature_names_in_", None
-        )
+        st.markdown("---")
+        st.markdown("### Prediction Result")
 
-        if expected_columns is not None:
-            missing = [
-                col for col in expected_columns
-                if col not in input_values
-            ]
+        col1, col2 = st.columns(2)
 
-            if missing:
-                st.error(
-                    "Missing model features: "
-                    + ", ".join(missing)
-                )
-                st.stop()
-
-            row = pd.DataFrame([{
-                col: input_values[col]
-                for col in expected_columns
-            }])
-        else:
-            row = pd.DataFrame([input_values])
-
-        prediction = model.predict(row)[0]
-
-        st.divider()
-        st.header("Prediction Result")
-
-        if hasattr(model, "predict_proba"):
-            probability = model.predict_proba(row)[0][1] * 100
-
+        with col1:
             st.metric(
-                "Overdue Risk Probability",
-                f"{probability:.2f}%"
-            )
-            st.progress(
-                max(0.0, min(1.0, probability / 100))
+                "Overdue Probability",
+                f"{probability * 100:.2f}%"
             )
 
-        if prediction == 1:
-            st.error("⚠️ HIGH RISK")
-            st.write("This invoice may become overdue.")
-        else:
-            st.success("✅ LOW RISK")
-            st.write("This invoice is predicted as lower risk.")
+        with col2:
+            if prediction == 1:
+                st.error("⚠️ High Risk of Late Payment")
+            else:
+                st.success("✅ Low Risk of Late Payment")
+
+        st.progress(float(probability))
 
         st.caption(
-            "Experimental machine-learning prediction. "
-            "Results are not guaranteed."
+            f"Prediction threshold used: {threshold:.2f}"
+        )
+
+        st.warning(
+            "This is an experimental machine learning prediction, "
+            "not a guarantee of actual payment behaviour."
         )
 
     except Exception as e:
-        st.error("Prediction could not be completed.")
-        st.code(str(e))
+        st.error(f"Prediction failed: {e}")
 
-# ---------------- FOOTER ----------------
-st.divider()
-st.caption("KwickBill | Invoice Payment Risk Prediction")
+
+# ---------------- MODEL INFORMATION ----------------
+
+with st.expander("About the Model"):
+    st.write("Algorithm: Logistic Regression")
+    st.write(f"Decision Threshold: {threshold:.2f}")
+
+    if metrics:
+        st.write("Validation Metrics:")
+        st.json(metrics)
