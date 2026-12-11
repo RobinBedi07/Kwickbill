@@ -38,7 +38,7 @@ if not os.path.exists(MODEL_PATH):
 bundle = load_bundle(MODEL_PATH)
 model = bundle
 threshold = 0.13
-metrics = bundle.get("metrics", {})
+metrics = {}
 
 with st.sidebar:
     st.header("Model information")
