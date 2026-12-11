@@ -37,7 +37,7 @@ if not os.path.exists(MODEL_PATH):
 
 bundle = load_bundle(MODEL_PATH)
 model = bundle
-threshold = float(bundle.get("threshold", 0.13))
+threshold = 0.13
 metrics = bundle.get("metrics", {})
 
 with st.sidebar:
